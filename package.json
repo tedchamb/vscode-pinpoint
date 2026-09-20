@@ -1,0 +1,137 @@
+{
+  "name": "pinpoint",
+  "displayName": "Pinpoint",
+  "description": "Copy or open a GitHub permalink to the selected lines, pinned to a commit that is actually on GitHub.",
+  "version": "0.1.0",
+  "publisher": "tedchamb",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tedchamb/vscode-pinpoint.git"
+  },
+  "bugs": {
+    "url": "https://github.com/tedchamb/vscode-pinpoint/issues"
+  },
+  "homepage": "https://github.com/tedchamb/vscode-pinpoint#readme",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "github",
+    "permalink",
+    "link",
+    "share",
+    "git"
+  ],
+  "icon": "images/icon.png",
+  "extensionKind": [
+    "workspace"
+  ],
+  "extensionDependencies": [
+    "vscode.git"
+  ],
+  "capabilities": {
+    "virtualWorkspaces": false,
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
+  "activationEvents": [],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "pinpoint.copyLink",
+        "title": "Copy GitHub Link to Selection",
+        "category": "Pinpoint"
+      },
+      {
+        "command": "pinpoint.openLink",
+        "title": "Open Selection on GitHub",
+        "category": "Pinpoint"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "pinpoint.copyLink",
+          "group": "9_pinpoint@1",
+          "when": "gitOpenRepositoryCount != 0"
+        },
+        {
+          "command": "pinpoint.openLink",
+          "group": "9_pinpoint@2",
+          "when": "gitOpenRepositoryCount != 0"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "pinpoint.copyLink",
+          "when": "editorIsOpen"
+        },
+        {
+          "command": "pinpoint.openLink",
+          "when": "editorIsOpen"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "pinpoint.copyLink",
+        "key": "ctrl+shift+alt+l",
+        "mac": "cmd+shift+alt+l",
+        "when": "editorTextFocus"
+      },
+      {
+        "command": "pinpoint.openLink",
+        "key": "ctrl+shift+alt+o",
+        "mac": "cmd+shift+alt+o",
+        "when": "editorTextFocus"
+      }
+    ],
+    "configuration": {
+      "title": "Pinpoint",
+      "properties": {
+        "pinpoint.remote": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Name of the Git remote to link to. Leave empty to pick automatically: the current branch's upstream remote, then `origin`, then the first remote that points at GitHub."
+        },
+        "pinpoint.includeColumns": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Include column positions in the link (`#L10C5-L12C20`) so GitHub highlights the exact selection instead of whole lines."
+        },
+        "pinpoint.githubHosts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Additional hostnames to treat as GitHub, for GitHub Enterprise Server (for example `github.example.com`). `github.com`, `*.github.com` and `*.ghe.com` are always recognised."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test:unit": "npm run compile && node --test \"out/test/unit/**/*.test.js\"",
+    "test:integration": "npm run compile && node out/test/runTest.js",
+    "test": "npm run test:unit && npm run test:integration",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.6",
+    "@types/node": "^20.11.0",
+    "@types/vscode": "1.85.0",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^3.0.0",
+    "mocha": "^10.4.0",
+    "typescript": "^5.4.0"
+  }
+}
