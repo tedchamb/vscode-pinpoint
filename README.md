@@ -31,7 +31,18 @@ The comparison is done on the actual text of the selected lines, so a link is on
 
 Pinpoint requires VS Code's built-in Git extension. In **Restricted Mode** that dependency is disabled, so Pinpoint is disabled too. It doesn't read workspace settings, copy links, open a browser or request a push. Only grant trust if you know and trust the workspace's contents.
 
-In a **trusted workspace**, enable the built-in Git extension and the `git.enabled` setting, then open a file in a Git repository. Pinpoint uses the effective settings for that file, including workspace overrides. Copy and Open act on your command; a push requires choosing **Push and Retry**. If Git is unavailable, check the extension's status and settings, and reload the window after enabling Git.
+In a **trusted workspace**, enable the built-in Git extension and the `git.enabled` setting, then open a file in a Git repository. Pinpoint uses your settings, including workspace overrides. Copy and Open act on your command; a push requires choosing **Push and Retry**. If Git is unavailable, check the extension's status and settings, and reload the window after enabling Git.
+
+<details>
+<summary>Checking Workspace Trust in a disposable repository</summary>
+
+1. Use an isolated VS Code profile with Workspace Trust enabled and a disposable repository outside any trusted parent. Commit a file locally, add `https://github.com/example/widgets.git` as `origin`, and run `git update-ref refs/remotes/origin/main HEAD` to simulate a pushed branch. Don't fetch or push. Set `pinpoint.includeColumns` to `true` in workspace settings.
+2. Open the folder in Restricted Mode. Verify that Git and Pinpoint report being disabled for this workspace and neither Pinpoint command can run.
+3. Trust only this disposable folder. Select several characters in the committed file and run Copy. Verify the link includes columns. Edit the selection and try both Copy and Open, cancelling each warning. Verify the clipboard is unchanged and no browser opens.
+4. Discard the test edit, remove the simulated branch with `git update-ref -d refs/remotes/origin/main`, reload and run Copy. Verify **Push and Retry** is offered and cancel it. Check that no push took place.
+5. Disable `git.enabled` in the test profile and reload. Verify that no link is delivered and Git's disabled state is apparent. Restore the setting and remove the disposable profile and repository.
+
+</details>
 
 ## Which remote
 
@@ -67,14 +78,6 @@ npm run test:integration   # downloads VS Code and runs the extension against a 
 ```
 
 Press `F5` in VS Code to launch an Extension Development Host with the extension loaded.
-
-### Checking Workspace Trust
-
-1. Use an isolated VS Code profile with Workspace Trust enabled and a disposable repository outside any trusted parent. Commit a file locally, add `https://github.com/example/widgets.git` as `origin`, and run `git update-ref refs/remotes/origin/main HEAD` to simulate a pushed branch. Don't fetch or push. Set `pinpoint.includeColumns` to `true` in workspace settings.
-2. Open the folder in Restricted Mode. Verify that Git and Pinpoint report being disabled for this workspace and neither Pinpoint command can run.
-3. Trust only this disposable folder. Select several characters in the committed file and run Copy. Verify the link includes columns. Edit the selection and try both Copy and Open, cancelling each warning. Verify the clipboard is unchanged and no browser opens.
-4. Remove the simulated branch with `git update-ref -d refs/remotes/origin/main`, reload and run Copy. Verify **Push and Retry** is offered and cancel it. Check that no push took place.
-5. Disable `git.enabled` in the test profile and reload. Verify that no link is delivered and Git's disabled state is apparent. Restore the setting and remove the disposable profile and repository.
 
 ## License
 
