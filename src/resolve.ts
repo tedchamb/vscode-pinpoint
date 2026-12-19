@@ -213,10 +213,27 @@ async function linesMatchAtCommit(
 	} catch {
 		return false; // the file does not exist at that commit
 	}
-	// VS Code keeps a byte-order mark out of the document text, so drop it here too.
-	const lines = content.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/);
-	if (range.end > lines.length) {
-		return false;
+	return matchesLines(content, range.start, expected);
+}
+
+/** Compare whole lines starting at a 1-based line without splitting the entire blob. */
+export function matchesLines(content: string, startLine: number, expected: readonly string[]): boolean {
+	const newline = /[\r\n]/g;
+	// VS Code keeps a leading byte-order mark out of the document text.
+	let start = content.charCodeAt(0) === 0xFEFF ? 1 : 0;
+	for (let line = 1; line < startLine + expected.length; line++) {
+		newline.lastIndex = start;
+		const end = newline.test(content) ? newline.lastIndex - 1 : content.length;
+		if (line >= startLine) {
+			const text = expected[line - startLine];
+			if (end - start !== text.length || !content.startsWith(text, start)) {
+				return false;
+			}
+		}
+		if (end === content.length) {
+			return line === startLine + expected.length - 1;
+		}
+		start = end + (content.startsWith('\r\n', end) ? 2 : 1);
 	}
-	return expected.every((text, i) => lines[range.start - 1 + i] === text);
+	return true;
 }
