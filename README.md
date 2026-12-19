@@ -85,6 +85,7 @@ npm ci
 npm run compile        # or: npm run watch
 npm run test:unit      # pure-Node tests for URL parsing, link building and selection handling
 npm run test:integration   # downloads VS Code and runs the extension against a throw-away Git repository
+npm test               # compile once, then run both suites in order
 ```
 
 Press `F5` in VS Code to launch an Extension Development Host with the extension loaded.

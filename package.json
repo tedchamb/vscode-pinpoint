@@ -122,8 +122,9 @@
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
     "test:unit": "npm run compile && node --test \"out/test/unit/**/*.test.js\"",
-    "test:integration": "npm run compile && node out/test/runTest.js",
-    "test": "npm run test:unit && npm run test:integration",
+    "test:integration": "npm run compile && npm run test:integration:compiled",
+    "test:integration:compiled": "node out/test/runTest.js",
+    "test": "npm run test:unit && npm run test:integration:compiled",
     "package": "vsce package"
   },
   "devDependencies": {
