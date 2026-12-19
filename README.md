@@ -87,6 +87,8 @@ npm run test:unit      # pure-Node tests for URL parsing, link building and sele
 npm run test:integration   # downloads VS Code and runs the extension against a throw-away Git repository
 ```
 
+On macOS the integration tests launch VS Code with isolated user data, extensions and Git settings, GPU acceleration off and crash reporting disabled. After the download, the test process has three minutes to finish and exit. A timeout or abnormal exit fails the command even if all test assertions passed.
+
 Press `F5` in VS Code to launch an Extension Development Host with the extension loaded.
 
 ## License
