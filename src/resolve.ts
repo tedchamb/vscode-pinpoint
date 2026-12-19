@@ -65,6 +65,9 @@ export async function resolvePermalink(
 	const { remote, github, headPushed } = await chooseRemote(repository, headSha, options);
 
 	const candidates = headPushed ? [headSha] : await findPushedBaseCommits(repository, headSha, remote);
+	if (candidates.length === 0) {
+		return { kind: 'unpushed', remote, repository, relativePath, range };
+	}
 	const selectedText = documentLines(document, range);
 
 	for (const sha of candidates) {
@@ -81,9 +84,6 @@ export async function resolvePermalink(
 		}
 	}
 
-	if (candidates.length === 0) {
-		return { kind: 'unpushed', remote, repository, relativePath, range };
-	}
 	const sha = candidates[0];
 	return {
 		kind: 'stale',
