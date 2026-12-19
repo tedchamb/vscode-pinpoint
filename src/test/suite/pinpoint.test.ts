@@ -61,12 +61,9 @@ describe('Pinpoint', function () {
 	let gitApi: GitAPI;
 	let repository: Repository;
 	let api: PinpointApi;
-	let savedClipboard: string;
 	const config = vscode.workspace.getConfiguration('pinpoint');
 
 	before(async () => {
-		savedClipboard = await vscode.env.clipboard.readText();
-
 		({ root, file } = createRepository());
 		pushedSha = git(root, 'rev-parse', 'HEAD');
 		git(root, 'update-ref', 'refs/remotes/origin/main', pushedSha);
@@ -75,6 +72,7 @@ describe('Pinpoint', function () {
 		const gitExtension = vscode.extensions.getExtension<GitExtension>('vscode.git');
 		assert.ok(gitExtension, 'the built-in Git extension should be available');
 		gitApi = (await gitExtension.activate()).getAPI(1);
+		await until(() => gitApi.state === 'initialized', 'the Git extension to initialize');
 		const opened = await gitApi.openRepository(vscode.Uri.file(root));
 		assert.ok(opened, 'the Git extension should open the temporary repository');
 		repository = opened;
@@ -85,12 +83,23 @@ describe('Pinpoint', function () {
 		api = await extension.activate();
 	});
 
-	after(async () => {
+	async function removeRepository(directory: string): Promise<void> {
 		await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+		// Stop Git's watchers before deleting their working directory.
+		const uri = vscode.Uri.file(directory);
+		if (gitApi?.getRepository(uri)?.rootUri.fsPath === directory) {
+			await vscode.commands.executeCommand('git.close', uri);
+			await until(() => !gitApi.getRepository(uri), 'Git to close the test repository');
+		}
+		fs.rmSync(directory, { recursive: true, force: true });
+	}
+
+	after(async () => {
 		await config.update('includeColumns', undefined, vscode.ConfigurationTarget.Global);
 		await config.update('remote', undefined, vscode.ConfigurationTarget.Global);
-		await vscode.env.clipboard.writeText(savedClipboard);
-		fs.rmSync(root, { recursive: true, force: true });
+		if (root) {
+			await removeRepository(root);
+		}
 	});
 
 	async function openAndSelect(selection: vscode.Selection, filePath = file): Promise<vscode.TextEditor> {
@@ -104,8 +113,13 @@ describe('Pinpoint', function () {
 
 	it('copies a permalink to the selected lines', async () => {
 		await openAndSelect(new vscode.Selection(2, 0, 3, 4));
-		await vscode.commands.executeCommand('pinpoint.copyLink');
-		assert.strictEqual(await vscode.env.clipboard.readText(), url(pushedSha, 'L3-L4'));
+		const savedClipboard = await vscode.env.clipboard.readText();
+		try {
+			await vscode.commands.executeCommand('pinpoint.copyLink');
+			assert.strictEqual(await vscode.env.clipboard.readText(), url(pushedSha, 'L3-L4'));
+		} finally {
+			await vscode.env.clipboard.writeText(savedClipboard);
+		}
 	});
 
 	it('links to the cursor line for an empty selection', async () => {
@@ -247,8 +261,7 @@ describe('Pinpoint', function () {
 			assert.strictEqual(result.kind, 'unpushed');
 			assert.strictEqual(result.remote, 'origin');
 		} finally {
-			await vscode.commands.executeCommand('workbench.action.closeAllEditors');
-			fs.rmSync(fresh.root, { recursive: true, force: true });
+			await removeRepository(fresh.root);
 		}
 	});
 });
