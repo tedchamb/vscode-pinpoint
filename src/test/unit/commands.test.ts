@@ -140,6 +140,23 @@ for (const action of ['copy', 'open']) {
 	});
 }
 
+it('skips selection and blob reads when no pushed commit exists', async t => {
+	hasBase = false;
+	const { document, selection } = vscode.window.activeTextEditor;
+	const lines = t.mock.method(document, 'lineAt');
+	const blobs = t.mock.method(repository, 'show');
+	selection.end = { line: 99_999, character: 1 };
+	try {
+		await run('copy', undefined);
+		assert.deepEqual(prompts, [['Push and Retry']]);
+		assert.equal(lines.mock.callCount(), 0);
+		assert.equal(blobs.mock.callCount(), 0);
+		assert.deepEqual(errors, []);
+	} finally {
+		selection.end = cursor;
+	}
+});
+
 it('reports an unsuccessful push without delivery', async () => {
 	hasBase = false;
 	push = () => {};
