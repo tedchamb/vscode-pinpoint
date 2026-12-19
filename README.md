@@ -1,8 +1,8 @@
 # Pinpoint
 
-Copy or open a GitHub permalink to the lines you have selected in VS Code, pinned to a commit that is actually on GitHub.
+Copy or open a GitHub permalink to the lines you have selected in VS Code, pinned to a commit rather than a moving branch.
 
-Pinpoint exists for one job: you are looking at some code and want to send someone a link to *exactly that*. Links that use a branch name drift as the branch moves on, and links to a commit that has not been pushed yet just 404. Pinpoint picks the commit for you and tells you when what you see is not what GitHub will show.
+Pinpoint picks a commit using your local Git history and warns you if the selected lines differ from the committed text.
 
 ## Usage
 
@@ -21,11 +21,21 @@ The result is a link like `https://github.com/acme/widgets/blob/3f2a9c1…/src/a
 
 ## How the commit is chosen
 
-1. **HEAD, if it has been pushed.** Pinpoint checks whether any branch on the remote contains the current commit.
-2. **Otherwise, the last pushed commit** (the merge base with the branch you track, or the remote's default branch) *as long as the selected lines are identical there*. Unpushed commits that touch other files or other parts of the file do not get in the way.
-3. **Otherwise, you get asked.** If the selected lines exist only in unpushed commits, or have uncommitted edits, Pinpoint says so and offers **Push and Retry** or **Copy Anyway** (which links to the nearest pushed commit, where the lines may look different).
+Pinpoint uses local remote-tracking branches to infer what's been pushed. It doesn't contact GitHub to check the link or your access. Those branches can be out of date. Run **Git: Fetch** for the relevant remote to refresh them, then try again.
 
-The comparison is done on the actual text of the selected lines, so a link is only produced silently when GitHub will show exactly what you are looking at.
+1. If a remote-tracking branch contains **HEAD**, Pinpoint compares your selected lines with the same lines at HEAD.
+2. Otherwise, it looks for the tracked branch on that remote, then the remote's default branch, `main` or `master`. For the first branch it finds, it tries the common ancestor with HEAD, then the branch tip.
+3. If the lines match, Pinpoint copies or opens the link without prompting. Unrelated edits don't get in the way.
+
+If there's no match, the choices depend on what Git knows:
+
+| State | Choices |
+| --- | --- |
+| HEAD is pushed, but the selected lines have uncommitted changes | **Copy Anyway** or **Open Anyway** links to HEAD. |
+| HEAD isn't pushed, and the lines differ from the available commits | **Push and Retry**, or **Copy Anyway** or **Open Anyway** to link to the first candidate. |
+| No pushed commit was found to link to | **Push and Retry** only. |
+
+**Push and Retry** runs VS Code's Git push command and checks again. It doesn't commit edits. If the lines still differ, you must choose **Copy Anyway** or **Open Anyway** to use the differing version. If there's still no commit to link to, Pinpoint reports an error. Cancelling any prompt stops delivery; it doesn't undo a push you've already requested.
 
 ## Which remote
 

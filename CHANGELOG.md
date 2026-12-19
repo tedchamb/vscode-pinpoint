@@ -4,6 +4,6 @@
 
 - Initial release.
 - `Pinpoint: Copy GitHub Link to Selection` and `Pinpoint: Open Selection on GitHub` commands, in the editor context menu, the command palette and on keybindings.
-- Links are pinned to a commit that exists on GitHub: HEAD when it is pushed, otherwise the last pushed commit if the selected lines are unchanged there.
-- Warns, with a `Push and Retry` option, when the selected lines are not on GitHub yet.
+- Links use local remote-tracking branches to identify pushed commits, without a live check of GitHub.
+- Warns when the lines differ or no pushed commit is known. Offers `Push and Retry` when HEAD is not known to be pushed.
 - Optional column-precise links (`pinpoint.includeColumns`), remote override (`pinpoint.remote`) and GitHub Enterprise hosts (`pinpoint.githubHosts`).

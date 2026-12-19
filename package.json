@@ -1,7 +1,7 @@
 {
   "name": "pinpoint",
   "displayName": "Pinpoint",
-  "description": "Copy or open a GitHub permalink to the selected lines, pinned to a commit that is actually on GitHub.",
+  "description": "Copy or open a GitHub permalink to the selected lines using your local Git history and remote-tracking branches.",
   "version": "0.1.0",
   "publisher": "tedchamb",
   "license": "MIT",
