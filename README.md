@@ -37,6 +37,23 @@ If there's no match, the choices depend on what Git knows:
 
 **Push and Retry** runs VS Code's Git push command and checks again. It doesn't commit edits. If the lines still differ, you must choose **Copy Anyway** or **Open Anyway** to use the differing version. If there's still no commit to link to, Pinpoint reports an error. Cancelling any prompt stops delivery; it doesn't undo a push you've already requested.
 
+## Workspace Trust
+
+Pinpoint requires VS Code's built-in Git extension. In **Restricted Mode** that dependency is disabled, so Pinpoint is disabled too. It doesn't read workspace settings, copy links, open a browser or request a push. Only grant trust if you know and trust the workspace's contents.
+
+In a **trusted workspace**, enable the built-in Git extension and the `git.enabled` setting, then open a file in a Git repository. Pinpoint uses your settings, including workspace overrides. Copy and Open act on your command; a push requires choosing **Push and Retry**. If Git is unavailable, check the extension's status and settings, and reload the window after enabling Git.
+
+<details>
+<summary>Checking Workspace Trust in a disposable repository</summary>
+
+1. Use an isolated VS Code profile with Workspace Trust enabled and a disposable repository outside any trusted parent. Commit a file locally, add `https://github.com/example/widgets.git` as `origin`, and run `git update-ref refs/remotes/origin/main HEAD` to simulate a pushed branch. Don't fetch or push. Set `pinpoint.includeColumns` to `true` in workspace settings.
+2. Open the folder in Restricted Mode. Verify that Git and Pinpoint report being disabled for this workspace and neither Pinpoint command can run.
+3. Trust only this disposable folder. Select several characters in the committed file and run Copy. Verify the link includes columns. Edit the selection and try both Copy and Open, cancelling each warning. Verify the clipboard is unchanged and no browser opens.
+4. Discard the test edit, remove the simulated branch with `git update-ref -d refs/remotes/origin/main`, reload and run Copy. Verify **Push and Retry** is offered and cancel it. Check that no push took place.
+5. Disable `git.enabled` in the test profile and reload. Verify that no link is delivered and Git's disabled state is apparent. Restore the setting and remove the disposable profile and repository.
+
+</details>
+
 ## Which remote
 
 By default Pinpoint uses the remote your current branch tracks, then `origin`, then the first remote that points at GitHub. If the commit is only on one of your remotes (for example on your fork rather than upstream), that remote is used. Set `pinpoint.remote` to force a specific remote.

@@ -36,7 +36,8 @@
   "capabilities": {
     "virtualWorkspaces": false,
     "untrustedWorkspaces": {
-      "supported": true
+      "supported": false,
+      "description": "Pinpoint requires VS Code's built-in Git extension, which is disabled in Restricted Mode."
     }
   },
   "activationEvents": [],
