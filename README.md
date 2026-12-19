@@ -94,6 +94,12 @@ On macOS the integration tests launch VS Code with isolated user data, extension
 
 Press `F5` in VS Code to launch an Extension Development Host with the extension loaded.
 
+## Release checks
+
+From a clean checkout with Git and `unzip` on `PATH`, run `npm run release:check -- 0.1.0`, replacing `0.1.0` with the version you intend to release. This installs locked dependencies, compiles and runs both test suites, builds the VSIX and checks its contents and identity. The integration tests need a graphical session.
+
+Only distribute the verified archive if the command succeeds. Keep the command output with the release, including the test results, source commit, toolchain and SHA-256 checksum. If the package inventory changes intentionally, review the contents before updating the list in `scripts/release-check.cjs`.
+
 ## License
 
 MIT

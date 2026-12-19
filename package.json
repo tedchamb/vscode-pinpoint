@@ -125,7 +125,8 @@
     "test:integration": "npm run compile && npm run test:integration:compiled",
     "test:integration:compiled": "node out/test/runTest.js",
     "test": "npm run test:unit && npm run test:integration:compiled",
-    "package": "vsce package"
+    "package": "vsce package",
+    "release:check": "node scripts/release-check.cjs"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.6",

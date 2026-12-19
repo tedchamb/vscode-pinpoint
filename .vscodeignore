@@ -6,6 +6,7 @@ out/test/**
 out/**/*.map
 node_modules/**
 images/icon.svg
+scripts/**
 tsconfig.json
 .gitignore
 **/*.ts
