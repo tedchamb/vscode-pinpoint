@@ -174,6 +174,28 @@ describe('Pinpoint', function () {
 		}
 	});
 
+	it('checks only the configured remote and notices updated tracking refs', async () => {
+		const editor = await openAndSelect(new vscode.Selection(0, 0, 0, 0));
+		git(root, 'remote', 'add', 'orig', 'https://github.com/acme/fork.git');
+		try {
+			await repository.status();
+			await until(() => repository.state.remotes.some(r => r.name === 'orig'), 'the fork to show up');
+			await config.update('remote', 'orig', vscode.ConfigurationTarget.Global);
+			const before = await api.resolve(editor.document, editor.selection);
+			assert.strictEqual(before.kind, 'unpushed');
+			assert.strictEqual(before.remote, 'orig');
+
+			git(root, 'update-ref', 'refs/remotes/orig/topic', pushedSha);
+			const after = await api.resolve(editor.document, editor.selection);
+			assert.strictEqual(after.kind, 'exact');
+			assert.strictEqual(after.url, `https://github.com/acme/fork/blob/${pushedSha}/src/app.ts#L1`);
+		} finally {
+			await config.update('remote', undefined, vscode.ConfigurationTarget.Global);
+			git(root, 'remote', 'remove', 'orig');
+			await repository.status();
+		}
+	});
+
 	it('falls back to the last pushed commit when unpushed commits leave the selection alone', async () => {
 		fs.writeFileSync(path.join(root, 'other.txt'), 'hello\n');
 		git(root, 'add', '.');
