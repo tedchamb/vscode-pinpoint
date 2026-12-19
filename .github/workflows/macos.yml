@@ -18,5 +18,5 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - run: npm ci
-      - run: npm test
+      - name: Install, test and verify the VSIX
+        run: npm run release:check -- "$(node -p "require('./package-lock.json').version")"
