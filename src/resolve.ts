@@ -65,6 +65,9 @@ export async function resolvePermalink(
 	const { remote, github, headPushed } = await chooseRemote(repository, headSha, options);
 
 	const candidates = headPushed ? [headSha] : await findPushedBaseCommits(repository, headSha, remote);
+	if (candidates.length === 0) {
+		return { kind: 'unpushed', remote, repository, relativePath, range };
+	}
 	const selectedText = documentLines(document, range);
 
 	for (const sha of candidates) {
@@ -81,9 +84,6 @@ export async function resolvePermalink(
 		}
 	}
 
-	if (candidates.length === 0) {
-		return { kind: 'unpushed', remote, repository, relativePath, range };
-	}
 	const sha = candidates[0];
 	return {
 		kind: 'stale',
@@ -159,7 +159,12 @@ async function chooseRemote(repository: Repository, headSha: string, options: Re
 		}
 	}
 
-	const containingHead = await repository.getBranches({ remote: true, contains: headSha });
+	// With an explicit remote, a single matching tracking ref settles the question.
+	const containingHead = await repository.getBranches({
+		remote: true,
+		contains: headSha,
+		...(options.remote ? { pattern: `refs/remotes/${options.remote}/`, count: 1 } : {}),
+	});
 	for (const remote of ordered) {
 		if (containingHead.some(ref => ref.remote === remote.name || ref.name?.startsWith(`${remote.name}/`))) {
 			return { remote: remote.name, github: parse(remote)!, headPushed: true };
@@ -213,10 +218,27 @@ async function linesMatchAtCommit(
 	} catch {
 		return false; // the file does not exist at that commit
 	}
-	// VS Code keeps a byte-order mark out of the document text, so drop it here too.
-	const lines = content.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/);
-	if (range.end > lines.length) {
-		return false;
+	return matchesLines(content, range.start, expected);
+}
+
+/** Compare whole lines starting at a 1-based line without splitting the entire blob. */
+export function matchesLines(content: string, startLine: number, expected: readonly string[]): boolean {
+	const newline = /[\r\n]/g;
+	// VS Code keeps a leading byte-order mark out of the document text.
+	let start = content.charCodeAt(0) === 0xFEFF ? 1 : 0;
+	for (let line = 1; line < startLine + expected.length; line++) {
+		newline.lastIndex = start;
+		const end = newline.test(content) ? newline.lastIndex - 1 : content.length;
+		if (line >= startLine) {
+			const text = expected[line - startLine];
+			if (end - start !== text.length || !content.startsWith(text, start)) {
+				return false;
+			}
+		}
+		if (end === content.length) {
+			return line === startLine + expected.length - 1;
+		}
+		start = end + (content.startsWith('\r\n', end) ? 2 : 1);
 	}
-	return expected.every((text, i) => lines[range.start - 1 + i] === text);
+	return true;
 }

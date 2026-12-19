@@ -1,5 +1,6 @@
 .vscode/**
 .vscode-test/**
+.github/SECURITY.md
 src/**
 out/test/**
 out/**/*.map

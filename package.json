@@ -1,7 +1,7 @@
 {
   "name": "pinpoint",
   "displayName": "Pinpoint",
-  "description": "Copy or open a GitHub permalink to the selected lines, pinned to a commit that is actually on GitHub.",
+  "description": "Copy or open a GitHub permalink to the selected lines using your local Git history and remote-tracking branches.",
   "version": "0.1.0",
   "publisher": "tedchamb",
   "license": "MIT",
@@ -36,7 +36,8 @@
   "capabilities": {
     "virtualWorkspaces": false,
     "untrustedWorkspaces": {
-      "supported": true
+      "supported": false,
+      "description": "Pinpoint requires VS Code's built-in Git extension, which is disabled in Restricted Mode."
     }
   },
   "activationEvents": [],
@@ -121,8 +122,9 @@
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
     "test:unit": "npm run compile && node --test \"out/test/unit/**/*.test.js\"",
-    "test:integration": "npm run compile && node out/test/runTest.js",
-    "test": "npm run test:unit && npm run test:integration",
+    "test:integration": "npm run compile && npm run test:integration:compiled",
+    "test:integration:compiled": "node out/test/runTest.js",
+    "test": "npm run test:unit && npm run test:integration:compiled",
     "package": "vsce package",
     "release:check": "node scripts/release-check.cjs"
   },
