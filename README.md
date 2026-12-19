@@ -80,6 +80,8 @@ code --install-extension pinpoint-0.1.0.vsix
 
 ## Development
 
+Pull requests run the unit and VS Code integration tests on a fresh macOS runner with Node.js 24.
+
 ```bash
 npm ci
 npm run compile        # or: npm run watch
