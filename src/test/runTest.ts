@@ -1,21 +1,38 @@
+import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { runTests } from '@vscode/test-electron';
+import { downloadAndUnzipVSCode } from '@vscode/test-electron';
 
 async function main(): Promise<void> {
 	const extensionDevelopmentPath = path.resolve(__dirname, '../..');
 	const extensionTestsPath = path.resolve(__dirname, 'suite', 'index');
+	const executable = await downloadAndUnzipVSCode({ extensionDevelopmentPath });
 	// VS Code creates a Unix socket inside its user data directory, and macOS
 	// limits socket paths to ~104 bytes, so keep that directory short instead of
 	// using the default under the (possibly deeply nested) extension folder.
 	const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pinpoint-vscode-'));
 	try {
-		await runTests({
-			extensionDevelopmentPath,
-			extensionTestsPath,
-			launchArgs: [`--user-data-dir=${userDataDir}`],
-		});
+		// The extension host can finish while Electron hangs during macOS shutdown.
+		// Bound the lifetime of this test process, not the download or other instances.
+		const result = spawnSync(executable, [
+			`--extensionDevelopmentPath=${extensionDevelopmentPath}`,
+			`--extensionTestsPath=${extensionTestsPath}`,
+			`--user-data-dir=${userDataDir}`,
+			`--extensions-dir=${path.join(userDataDir, 'extensions')}`,
+			'--disable-gpu', '--disable-crash-reporter', '--disable-telemetry',
+			'--disable-updates', '--skip-welcome', '--skip-release-notes',
+			'--disable-workspace-trust',
+		], { stdio: 'inherit', timeout: 180_000, killSignal: 'SIGKILL' });
+		if (result.error) {
+			if ('code' in result.error && result.error.code === 'ETIMEDOUT') {
+				throw new Error('VS Code did not exit within 3 minutes. Check the integration test and shutdown logs above.');
+			}
+			throw result.error;
+		}
+		if (result.status !== 0) {
+			throw new Error(`VS Code integration tests exited with ${result.signal ?? result.status}.`);
+		}
 	} finally {
 		fs.rmSync(userDataDir, { recursive: true, force: true });
 	}
