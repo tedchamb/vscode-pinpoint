@@ -43,10 +43,10 @@ Remotes on `github.com`, `*.github.com` and `*.ghe.com` are recognised out of th
 
 ## Installing
 
-Pinpoint is not on the Marketplace yet. Build a `.vsix` and install it:
+Pinpoint is not on the Marketplace yet. For building and testing, use Node.js 22.13 or newer and npm 11. The lockfile uses the public npm registry. From a clean checkout, build a `.vsix` and install it:
 
 ```bash
-npm install
+npm ci
 npm run package
 code --install-extension pinpoint-0.1.0.vsix
 ```
@@ -54,7 +54,7 @@ code --install-extension pinpoint-0.1.0.vsix
 ## Development
 
 ```bash
-npm install
+npm ci
 npm run compile        # or: npm run watch
 npm run test:unit      # pure-Node tests for URL parsing, link building and selection handling
 npm run test:integration   # downloads VS Code and runs the extension against a throw-away Git repository
