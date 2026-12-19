@@ -80,7 +80,7 @@ code --install-extension pinpoint-0.1.0.vsix
 
 ## Development
 
-Pull requests run the unit and VS Code integration tests on a fresh macOS runner with Node.js 24.
+Pull requests run the [release checks](#release-checks) on a fresh macOS runner with Node.js 24. CI uses the version in `package-lock.json` and verifies the VSIX without publishing it.
 
 ```bash
 npm ci
