@@ -85,6 +85,7 @@ npm ci
 npm run compile        # or: npm run watch
 npm run test:unit      # pure-Node tests for URL parsing, link building and selection handling
 npm run test:integration   # downloads VS Code and runs the extension against a throw-away Git repository
+npm test               # compile once, then run both suites in order
 ```
 
 On macOS the integration tests launch VS Code with isolated user data, extensions and Git settings, GPU acceleration off and crash reporting disabled. After the download, the test process has three minutes to finish and exit. A timeout or abnormal exit fails the command even if all test assertions passed.
