@@ -159,7 +159,12 @@ async function chooseRemote(repository: Repository, headSha: string, options: Re
 		}
 	}
 
-	const containingHead = await repository.getBranches({ remote: true, contains: headSha });
+	// With an explicit remote, a single matching tracking ref settles the question.
+	const containingHead = await repository.getBranches({
+		remote: true,
+		contains: headSha,
+		...(options.remote ? { pattern: `refs/remotes/${options.remote}/`, count: 1 } : {}),
+	});
 	for (const remote of ordered) {
 		if (containingHead.some(ref => ref.remote === remote.name || ref.name?.startsWith(`${remote.name}/`))) {
 			return { remote: remote.name, github: parse(remote)!, headPushed: true };

@@ -180,6 +180,26 @@ it('reports disabled Git without prompting or delivering', async () => {
 	assert.deepEqual(effects, []);
 });
 
+it('limits an explicit remote to one matching tracking ref and checks again after pushing', async t => {
+	t.mock.method(vscode.workspace, 'getConfiguration', () => ({
+		get: (key: string, fallback: unknown) => key === 'remote' ? 'origin' : fallback,
+	}));
+	const queries = t.mock.method(repository, 'getBranches');
+	hasBase = false;
+	committed = 'selected';
+	await run('copy', 'Push and Retry');
+	const query = { remote: true, contains: head, pattern: 'refs/remotes/origin/', count: 1 };
+	assert.deepEqual(queries.mock.calls.map(call => call.arguments), [[query], [query]]);
+	assert.deepEqual(effects, ['push', `copy ${link(head)}`]);
+	assert.deepEqual(errors, []);
+});
+
+it('keeps automatic remote selection unrestricted', async t => {
+	const queries = t.mock.method(repository, 'getBranches');
+	await run('copy', undefined);
+	assert.deepEqual(queries.mock.calls[0].arguments, [{ remote: true, contains: head }]);
+});
+
 it('reports missing Git without prompting or delivering', async () => {
 	gitInstalled = false;
 	await run('open');
