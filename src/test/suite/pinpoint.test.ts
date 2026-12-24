@@ -95,7 +95,16 @@ describe('Pinpoint', function () {
 			await vscode.commands.executeCommand('git.close', uri);
 			await until(() => !gitApi.getRepository(uri), 'Git to close the test repository');
 		}
-		fs.rmSync(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+		try {
+			fs.rmSync(directory, { recursive: true, force: true });
+		} catch (error) {
+			// Windows can't delete a folder that VS Code still holds open. Leaving a temporary
+			// folder behind isn't a test failure there.
+			if (process.platform !== 'win32') {
+				throw error;
+			}
+			console.warn(`Could not remove ${directory}: ${error}`);
+		}
 	}
 
 	after(async () => {
