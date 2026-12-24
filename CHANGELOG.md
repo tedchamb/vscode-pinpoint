@@ -1,5 +1,7 @@
 # Changelog
 
+For changes after 0.1.0, see [GitHub Releases](https://github.com/tedchamb/vscode-pinpoint/releases).
+
 ## 0.1.0
 
 - Initial release.
