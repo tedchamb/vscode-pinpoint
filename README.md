@@ -70,14 +70,19 @@ Remotes on `github.com`, `*.github.com` and `*.ghe.com` are recognised out of th
 
 ## Installing
 
-Pinpoint is not on the Marketplace yet. Install the `.vsix` from the [latest release](https://github.com/tedchamb/vscode-pinpoint/releases/latest):
+Pinpoint is not on the Marketplace yet. To install it from VS Code:
+
+1. Download [`pinpoint.vsix`](https://github.com/tedchamb/vscode-pinpoint/releases/latest/download/pinpoint.vsix) from the [latest release](https://github.com/tedchamb/vscode-pinpoint/releases/latest).
+2. Run **Extensions: Install from VSIX...** from the Command Palette and choose the file.
+
+Or use a terminal, if the `code` command is set up. In Windows PowerShell, type `curl.exe` instead of `curl`:
 
 ```bash
 curl -fLO https://github.com/tedchamb/vscode-pinpoint/releases/latest/download/pinpoint.vsix
 code --install-extension pinpoint.vsix
 ```
 
-Pinpoint doesn't update itself when installed this way. To update, run the same commands again.
+Pinpoint doesn't update itself when installed this way. To update, install the latest release the same way, then reload VS Code.
 
 To build it yourself instead, run `npm ci` and `npm run package`, then install the `.vsix` it makes. Add `--force` if a newer release is already installed, because a build from a checkout usually has a lower version number.
 
