@@ -22,7 +22,8 @@ function git(cwd: string, ...args: string[]): string {
 		encoding: 'utf8',
 		env: {
 			...process.env,
-			GIT_CONFIG_GLOBAL: os.devNull,
+			// Git accepts this on Windows too, but not os.devNull's name for it there.
+			GIT_CONFIG_GLOBAL: '/dev/null',
 			GIT_CONFIG_NOSYSTEM: '1',
 			GIT_AUTHOR_NAME: 'Pinpoint Tests',
 			GIT_AUTHOR_EMAIL: 'pinpoint@example.com',
@@ -43,7 +44,8 @@ async function until(condition: () => boolean, description: string, timeoutMs = 
 }
 
 function createRepository(): { root: string; file: string } {
-	const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pinpoint-test-')));
+	// The native version also expands short Windows names such as RUNNER~1, as Git does.
+	const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'pinpoint-test-')));
 	fs.mkdirSync(path.join(root, 'src'));
 	const file = path.join(root, 'src', 'app.ts');
 	fs.writeFileSync(file, FILE_LINES.join('\n') + '\n');
@@ -87,11 +89,22 @@ describe('Pinpoint', function () {
 		await vscode.commands.executeCommand('workbench.action.closeAllEditors');
 		// Stop Git's watchers before deleting their working directory.
 		const uri = vscode.Uri.file(directory);
-		if (gitApi?.getRepository(uri)?.rootUri.fsPath === directory) {
+		const opened = gitApi?.getRepository(uri);
+		// Compare with path.relative, because Windows drive letters can differ in case.
+		if (opened && path.relative(opened.rootUri.fsPath, directory) === '') {
 			await vscode.commands.executeCommand('git.close', uri);
 			await until(() => !gitApi.getRepository(uri), 'Git to close the test repository');
 		}
-		fs.rmSync(directory, { recursive: true, force: true });
+		try {
+			fs.rmSync(directory, { recursive: true, force: true });
+		} catch (error) {
+			// Windows can't delete a folder that VS Code still holds open. Leaving a temporary
+			// folder behind isn't a test failure there.
+			if (process.platform !== 'win32') {
+				throw error;
+			}
+			console.warn(`Could not remove ${directory}: ${error}`);
+		}
 	}
 
 	after(async () => {

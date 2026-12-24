@@ -70,17 +70,18 @@ Remotes on `github.com`, `*.github.com` and `*.ghe.com` are recognised out of th
 
 ## Installing
 
-Pinpoint is not on the Marketplace yet. For building and testing, use Node.js 22.13 or newer and npm 11. The lockfile uses the public npm registry. From a clean checkout, build a `.vsix` and install it:
+Pinpoint is not on the Marketplace yet. Install the `.vsix` from the [latest release](https://github.com/tedchamb/vscode-pinpoint/releases/latest):
 
 ```bash
-npm ci
-npm run package
-code --install-extension pinpoint-0.1.0.vsix
+curl -LO https://github.com/tedchamb/vscode-pinpoint/releases/latest/download/pinpoint.vsix
+code --install-extension pinpoint.vsix
 ```
+
+To build it yourself instead, run `npm ci` and `npm run package`, then install the `.vsix` it makes.
 
 ## Development
 
-Pull requests run the [release checks](#release-checks) on a fresh macOS runner with Node.js 24. CI uses the version in `package-lock.json` and verifies the VSIX without publishing it.
+Use Node.js 22.13 or newer and npm 11. The lockfile uses the public npm registry.
 
 ```bash
 npm ci
@@ -94,11 +95,19 @@ On macOS the integration tests launch VS Code with isolated user data, extension
 
 Press `F5` in VS Code to launch an Extension Development Host with the extension loaded.
 
-## Release checks
+## Releases
 
-From a clean checkout with Git and `unzip` on `PATH`, run `npm run release:check -- 0.1.0`, replacing `0.1.0` with the version you intend to release. This installs locked dependencies, compiles and runs both test suites, builds the VSIX and checks its contents and identity. The integration tests need a graphical session.
+CI uses Node.js 24. It runs the [release checks](#release-checks) on Linux and macOS, and both test suites on Windows. Pull requests stop there. After everything passes on `main`, CI publishes a [GitHub Release](https://github.com/tedchamb/vscode-pinpoint/releases) if anything that ships has changed since the last one. Documentation, tests, repository tooling and lockfile updates alone do not trigger a release, because the extension contains no npm packages.
 
-Only distribute the verified archive if the command succeeds. Keep the command output with the release, including the test results, source commit, toolchain and SHA-256 checksum. If the package inventory changes intentionally, review the contents before updating the list in `scripts/release-check.cjs`.
+CI assigns the next patch version in the build checkout, not by pushing another commit to `main`. It counts the changes merged since the last release, so versions can skip numbers. The release tag and VSIX carry the published version; the checked-in manifest is the development baseline. `pinpoint-<version>.vsix` and `pinpoint.vsix` are the same file, built and checked on Linux.
+
+If a build fails or never gets a runner, re-run it, or let the next push to `main` publish its changes. If publishing itself fails, check for an incomplete draft on GitHub first. CI skips versions already published or superseded and refuses to reuse a tag from a different commit.
+
+### Release checks
+
+From a clean checkout with Git and `unzip` on `PATH`, run `npm run release:check -- 0.1.0`, replacing `0.1.0` with the version in `package.json`. This installs locked dependencies, compiles and runs both test suites, builds the VSIX and checks its contents and identity. The integration tests need a graphical session.
+
+If the package inventory changes intentionally, review the contents before updating the list in `scripts/release-check.cjs`.
 
 ## License
 
