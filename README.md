@@ -97,9 +97,9 @@ Press `F5` in VS Code to launch an Extension Development Host with the extension
 
 ## Releases
 
-CI runs the [release checks](#release-checks) with Node.js 24 on Linux, macOS and Windows. Pull requests stop there. After they pass on `main`, CI publishes a [GitHub Release](https://github.com/tedchamb/vscode-pinpoint/releases) if anything that ships has changed since the last one. Documentation, tests, repository tooling and lockfile updates alone do not trigger a release, because the extension contains no npm packages.
+CI uses Node.js 24. It runs the [release checks](#release-checks) on Linux and macOS, and both test suites on Windows. Pull requests stop there. After everything passes on `main`, CI publishes a [GitHub Release](https://github.com/tedchamb/vscode-pinpoint/releases) if anything that ships has changed since the last one. Documentation, tests, repository tooling and lockfile updates alone do not trigger a release, because the extension contains no npm packages.
 
-CI assigns the next patch version in the build checkout, not by pushing another commit to `main`. It counts the changes merged since the last release, so versions can skip numbers. The release tag and VSIX carry the published version; the checked-in manifest is the development baseline. `pinpoint-<version>.vsix` and `pinpoint.vsix` are the same tested file.
+CI assigns the next patch version in the build checkout, not by pushing another commit to `main`. It counts the changes merged since the last release, so versions can skip numbers. The release tag and VSIX carry the published version; the checked-in manifest is the development baseline. `pinpoint-<version>.vsix` and `pinpoint.vsix` are the same file, built and checked on Linux.
 
 If a build fails or never gets a runner, re-run it, or let the next push to `main` publish its changes. If publishing itself fails, check for an incomplete draft on GitHub first. CI skips versions already published or superseded and refuses to reuse a tag from a different commit.
 

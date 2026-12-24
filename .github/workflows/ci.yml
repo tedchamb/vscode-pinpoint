@@ -42,7 +42,11 @@ jobs:
             git -c user.name=ci -c user.email=ci@localhost commit -qam "Version $version" --allow-empty
             echo "version=$version" >> "$GITHUB_OUTPUT"
           fi
+      - name: Install and test
+        if: runner.os == 'Windows'
+        run: npm ci && npm test
       - name: Install, test and verify the VSIX
+        if: runner.os != 'Windows'
         run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} npm run release:check -- "$(node -p "require('./package-lock.json').version")"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.version.outputs.version != ''
