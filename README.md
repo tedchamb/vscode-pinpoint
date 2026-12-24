@@ -82,7 +82,7 @@ curl -fLO https://github.com/tedchamb/vscode-pinpoint/releases/latest/download/p
 code --install-extension pinpoint.vsix
 ```
 
-Pinpoint doesn't update itself when installed this way. To update, install the latest release the same way, then reload VS Code.
+Pinpoint doesn't update itself when installed this way. To update, delete any `pinpoint.vsix` you downloaded before, install the latest release the same way, then reload VS Code.
 
 To build it yourself instead, run `npm ci` and `npm run package`, then install the `.vsix` it makes. Add `--force` if a newer release is already installed, because a build from a checkout usually has a lower version number.
 
