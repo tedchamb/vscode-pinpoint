@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: ${{ github.event_name == 'pull_request' && 1 || 0 }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Set the release version for this build
+        id: version
+        if: runner.os == 'Linux' && github.event_name == 'push' && github.repository == 'tedchamb/vscode-pinpoint'
+        run: |
+          version=$(bash .github/release-version.sh)
+          if [[ -n "$version" ]]; then
+            npm version "$version" --no-git-tag-version --ignore-scripts --allow-same-version
+            # The release check needs a clean checkout. This commit is never pushed.
+            git -c user.name=ci -c user.email=ci@localhost commit -qam "Version $version" --allow-empty
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install, test and verify the VSIX
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} npm run release:check -- "$(node -p "require('./package-lock.json').version")"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.version.outputs.version != ''
+        with:
+          name: pinpoint-vsix
+          path: '*.vsix'
+          if-no-files-found: error
+
+  release:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.test.outputs.version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: pinpoint-release
+      queue: max
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      # Never run npm or check out project code with the publishing token.
+      - name: Publish the tested VSIX
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.test.outputs.version }}
+        shell: bash
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          tag="v$VERSION"
+          latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
+          if [[ $(printf '%s\n' "$latest" "$tag" | sort -V | tail -1) == "$latest" ]]; then
+            echo "Already published $latest; skipping $tag."
+            exit 0
+          fi
+          gh run download "$GITHUB_RUN_ID" --name pinpoint-vsix
+          asset="pinpoint-$VERSION.vsix"
+          unzip -p "$asset" extension/package.json |
+            jq -e --arg v "$VERSION" '.name == "pinpoint" and .publisher == "tedchamb" and .version == $v'
+          cp "$asset" pinpoint.vsix
+          refs=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" --jq '.[].ref')
+          if grep -Fxq "refs/tags/$tag" <<< "$refs"; then
+            target=$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)
+            if [[ "$target" != "$GITHUB_SHA" ]]; then
+              echo "::error::Existing $tag points to $target, not this build."
+              exit 1
+            fi
+          fi
+          gh release create "$tag" "$asset" pinpoint.vsix \
+            --target "$GITHUB_SHA" --title "Pinpoint $VERSION" --generate-notes --latest \
+            --notes 'Download pinpoint.vsix and install it with: code --install-extension pinpoint.vsix'

@@ -11,6 +11,14 @@ async function main(): Promise<void> {
 	// limits socket paths to ~104 bytes, so keep that directory short instead of
 	// using the default under the (possibly deeply nested) extension folder.
 	const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pinpoint-vscode-'));
+	// The suite opens its own repositories explicitly, without automatic discovery. Turning off
+	// the AI features also stops VS Code from starting its agent host, which can keep it from exiting.
+	fs.mkdirSync(path.join(userDataDir, 'User'));
+	fs.writeFileSync(path.join(userDataDir, 'User', 'settings.json'), JSON.stringify({
+		'git.autoRepositoryDetection': false,
+		'git.autofetch': false,
+		'chat.disableAIFeatures': true,
+	}));
 	try {
 		const launchArgs = [`--user-data-dir=${userDataDir}`];
 		if (process.platform !== 'darwin') {
@@ -19,14 +27,6 @@ async function main(): Promise<void> {
 		}
 
 		const executable = await downloadAndUnzipVSCode({ extensionDevelopmentPath });
-		// The suite opens its own repositories explicitly, without automatic discovery.
-		fs.mkdirSync(path.join(userDataDir, 'User'));
-		fs.writeFileSync(path.join(userDataDir, 'User', 'settings.json'), JSON.stringify({
-			'git.autoRepositoryDetection': false,
-			'git.autofetch': false,
-			'chat.disableAIFeatures': true,
-		}));
-
 		// The extension host can finish while Electron hangs during macOS shutdown.
 		// Bound the lifetime of this test process, not the download or other instances.
 		const result = spawnSync(executable, [
@@ -53,7 +53,8 @@ async function main(): Promise<void> {
 			throw new Error(`VS Code integration tests exited with ${result.signal ?? result.status}.`);
 		}
 	} finally {
-		fs.rmSync(userDataDir, { recursive: true, force: true });
+		// On Windows, VS Code can keep files open for a moment after it exits.
+		fs.rmSync(userDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
 	}
 }
 
