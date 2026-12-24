@@ -2,22 +2,29 @@
 # Tests release-version.sh against throwaway repositories.
 set -euo pipefail
 
+# Git hooks and `git rebase --exec` set variables such as GIT_DIR, which would send the
+# commits and tags below to the real repository.
+git_variables=$(git rev-parse --local-env-vars)
+while read -r name; do
+  unset "$name"
+done <<< "$git_variables"
+
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 script="$root/.github/release-version.sh"
 failed=0
+repo=$(mktemp -d)
+errors=$(mktemp)
+trap 'rm -rf "$repo" "$errors"' EXIT
 
-# Prints the version, or "error" if the script fails.
-result() {
-  bash "$script" 2>/dev/null || echo error
-}
-
+# Expects a version, nothing, or "error" if the script should fail.
 expect() {
   local actual
-  actual=$(result)
+  actual=$(bash "$script" 2> "$errors" || echo error)
   if [[ $actual == "$2" ]]; then
     echo "ok: $1"
   else
     echo "FAILED: $1: expected '$2', got '$actual'"
+    cat "$errors"
     failed=1
   fi
 }
@@ -30,9 +37,12 @@ else
   echo "FAILED: package.json version '$manifest' must look like 1.2.3"
   failed=1
 fi
+# The script searches the history for this exact text.
+if ! grep -qF "\"version\": \"$manifest\"" "$root/package.json"; then
+  echo "FAILED: package.json must contain \"version\": \"$manifest\", with one space"
+  failed=1
+fi
 
-repo=$(mktemp -d)
-trap 'rm -rf "$repo"' EXIT
 cd "$repo"
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.com
@@ -45,22 +55,25 @@ tick() {
   export GIT_AUTHOR_DATE="$clock +0000" GIT_COMMITTER_DATE="$clock +0000"
 }
 
+commit() {
+  tick
+  git add -A
+  git commit -qm "$1"
+}
+
 change() {
   local file
   for file in "$@"; do
     mkdir -p "$(dirname "$file")"
     echo "$RANDOM$RANDOM" >> "$file"
-    git add -A
-    tick
-    git commit -qm "Change $file"
+    commit "Change $file"
   done
 }
 
+# Takes the version and, optionally, more package.json lines.
 set_version() {
-  printf '{\n  "name": "pinpoint",\n  "version": "%s"\n}\n' "$1" > package.json
-  git add -A
-  tick
-  git commit -qm "Set version $1"
+  printf '{\n  "version": "%s"%s\n}\n' "$1" "${2-}" > package.json
+  commit "Set version $1"
 }
 
 git init -qb main
@@ -82,8 +95,9 @@ expect 'the same docs change once it is released' ''
 git checkout -q "$build"
 expect 'released build run again' 0.1.1
 git checkout -q main
-change .vscodeignore images/new.png
-expect 'two shipping changes' 0.1.3
+change .vscodeignore images/new.png tsconfig.json NEW-FILE
+set_version 0.1.0 ', "main": "./out/extension.js"'
+expect 'five shipping changes, including new files and package.json' 0.1.6
 
 git checkout -qb feature
 change src/b.ts src/b.ts
@@ -91,21 +105,26 @@ stray=$(git rev-parse HEAD)
 git checkout -q main
 tick
 git merge -q --no-ff -m 'Merge feature' feature
-expect 'merged branch counts once' 0.1.4
+expect 'merged branch counts once' 0.1.7
 git tag v0.2.0-beta.1
+git tag v1
+git tag nightly
 git tag v9.9.9 "$stray"
 change src/a.ts
-expect 'pre-release and off-main tags ignored' 0.1.5
+expect 'pre-release, partial, unrelated and off-main tags ignored' 0.1.8
 
 set_version 0.2.0
 bump=$(git rev-parse HEAD)
 expect 'new minor version' 0.2.0
 change README.md
 expect 'docs change before it is released' 0.2.0
-change src/a.ts
-expect 'source change before it is released' 0.2.1
+set_version 0.2.0 ', "dependencies": { "other": "0.2.0" }'
+expect 'dependency at the same version, before it is released' 0.2.1
+echo '{ "version": "0.2.0" }' > package-lock.json
+commit 'Change package-lock.json'
+expect 'lockfile at the same version, before it is released' 0.2.1
 git tag v0.2.0 "$bump"
-expect 'the same source change once it is released' 0.2.1
+expect 'the same changes once it is released' 0.2.1
 git checkout -q "$bump"
 expect 'new minor version run again' 0.2.0
 git checkout -q main
@@ -115,10 +134,14 @@ git checkout -qb next
 set_version 0.10.0
 change src/b.ts
 git checkout -q main
+change src/c.ts
 tick
 git merge -q --no-ff -m 'Merge next' next
-expect 'new version in a merged branch, 0.10 after 0.2' 0.10.0
+expect 'new version in a merged branch, after main moved on' 0.10.0
 set_version 1.0.0-beta.1
 expect 'pre-release version' error
+echo '{"version":"2.0.0"}' > package.json
+commit 'Remove the space before the version'
+expect 'version formatted in a way the script cannot find' error
 
 exit "$failed"
