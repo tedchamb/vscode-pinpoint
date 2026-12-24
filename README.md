@@ -73,11 +73,13 @@ Remotes on `github.com`, `*.github.com` and `*.ghe.com` are recognised out of th
 Pinpoint is not on the Marketplace yet. Install the `.vsix` from the [latest release](https://github.com/tedchamb/vscode-pinpoint/releases/latest):
 
 ```bash
-curl -LO https://github.com/tedchamb/vscode-pinpoint/releases/latest/download/pinpoint.vsix
+curl -fLO https://github.com/tedchamb/vscode-pinpoint/releases/latest/download/pinpoint.vsix
 code --install-extension pinpoint.vsix
 ```
 
-To build it yourself instead, run `npm ci` and `npm run package`, then install the `.vsix` it makes.
+Pinpoint doesn't update itself when installed this way. To update, run the same commands again.
+
+To build it yourself instead, run `npm ci` and `npm run package`, then install the `.vsix` it makes. Add `--force` if a newer release is already installed, because a build from a checkout usually has a lower version number.
 
 ## Development
 
@@ -97,11 +99,18 @@ Press `F5` in VS Code to launch an Extension Development Host with the extension
 
 ## Releases
 
-CI uses Node.js 24. It runs the [release checks](#release-checks) on Linux and macOS, and both test suites on Windows. Pull requests stop there. After everything passes on `main`, CI publishes a [GitHub Release](https://github.com/tedchamb/vscode-pinpoint/releases) if anything that ships has changed since the last one. Documentation, tests, repository tooling and lockfile updates alone do not trigger a release, because the extension contains no npm packages.
+CI uses Node.js 24. It runs the [release checks](#release-checks) on Linux and macOS, and both test suites on Windows. Pull requests stop there. After everything passes on `main`, CI publishes a [GitHub Release](https://github.com/tedchamb/vscode-pinpoint/releases) if anything that ships has changed since the last one. Changes to only documentation, tests, scripts, workflows or the lockfile don't trigger a release. Any change to `package.json`, `tsconfig.json` or `.vscodeignore` does, including development dependency updates.
 
 CI assigns the next patch version in the build checkout, not by pushing another commit to `main`. It counts the changes merged since the last release, so versions can skip numbers. The release tag and VSIX carry the published version; the checked-in manifest is the development baseline. `pinpoint-<version>.vsix` and `pinpoint.vsix` are the same file, built and checked on Linux.
 
-If a build fails or never gets a runner, re-run it, or let the next push to `main` publish its changes. If publishing itself fails, check for an incomplete draft on GitHub first. CI skips versions already published or superseded and refuses to reuse a tag from a different commit.
+To start a new minor or major version, set it in a pull request with `npm version 0.2.0 --no-git-tag-version`. Merging it publishes that version, and later patches count from there. Don't create release tags by hand.
+
+If a release doesn't appear, look at the `main` runs on the [Actions page](https://github.com/tedchamb/vscode-pinpoint/actions/workflows/ci.yml?query=branch%3Amain):
+
+- **A test job failed or never got a runner:** re-run the failed jobs, or let the next push to `main` publish the changes.
+- **The release job failed:** delete any incomplete draft from the [releases page](https://github.com/tedchamb/vscode-pinpoint/releases), then re-run the failed job. GitHub can refuse to publish an older commit once a later push has changed the workflow files. That later push publishes the changes instead.
+
+CI skips versions already published or superseded and refuses to reuse a tag from a different commit.
 
 ### Release checks
 
