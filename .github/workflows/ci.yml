@@ -37,6 +37,9 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - name: Test the release version script
+        if: runner.os == 'Linux'
+        run: bash .github/release-version.test.sh
       - name: Set the release version for this build
         id: version
         if: runner.os == 'Linux' && github.event_name == 'push' && github.repository == 'tedchamb/vscode-pinpoint'
